@@ -13,8 +13,10 @@
 typedef struct{
     char nome[80];
     char marca[80];
-    int qnt_fardo;
+    int qnt;
     int fardos;
+    int cod;
+    int num_total;
     float preco;
 } produto_estoque;
 
@@ -22,6 +24,7 @@ typedef struct{
     char nome[80];
     char marca[80];
     int qnt;
+    int cod;
     float preco;
 } produto_caixa;
 
@@ -30,70 +33,72 @@ void limpa();
 
 void limpa_buffer();
 
-void aloca();
+void aloca(produto_estoque **estoque,int cont_estoque);
 
-void localiza();
+int localiza(produto_estoque *estoque,int aux,int cont_estoque);
 
 int menu_adm();
 
-void cadastro();
+void cadastro(produto_estoque **estoque,int *cont_estoque);
 
-void localizar_estoque();
+void localizar_estoque(produto_estoque *estoque,int cont_estoque);
 
-void listar_estoque();
+void listar_estoque(produto_estoque *estoque,int cont_estoque);
 
-void excluir_estoque();
+void excluir_estoque(produto_estoque **estoque,int *cont_estoque);
 
-void alterar_quantidade();
+void alterar_quantidade(produto_estoque *estoque,int cont_estoque);
 
-void alterar_valor();
+void alterar_valor(produto_estoque *estoque,int cont_estoque);
 
 int menu_cliente();
 
-void lista_compras(int op2);
+void lista_compras(int op2,produto_caixa **caixa,int *cont_caixa,produto_estoque **estoque,int cont_estoque);
 
-void adicionar();
+void adicionar(produto_caixa **caixa,int *cont_caixa,produto_estoque *estoque,int cont_estoque);
 
-void listar();
+void listar(produto_caixa *caixa,int cont_caixa);
 
-void remover();
+void remover(produto_caixa **caixa,int *cont_caixa,produto_estoque *estoque,int cont_estoque);
 
 //Corpo do código
 int main(){
-    produto_estoque estoque = {.qnt_fardo = 0, .fardos = 0, .preco = 0.0};
-    produto_caixa caixa = {.qnt = 0, .preco = 0.0};
-    int op1,op2;
+    produto_estoque *estoque = NULL;
+    produto_caixa *caixa = NULL;
+    int op1,op2,cont_estoque = 0,cont_caixa = 0;
+
+    setlocale(LC_ALL, "Portuguese"); //tradução para os textos aceitarem os acentos da lingua portuguesa
 
     do{
         op1 = menu_adm();
 
         switch(op1){
             case 1:
-                cadastro();
+                cadastro(&estoque,&cont_estoque);
             break;
             case 2:
-                localizar_estoque();
+                localizar_estoque(estoque,cont_estoque);
             break;
             case 3:
-                listar_estoque();
+                listar_estoque(estoque,cont_estoque);
             break;
             case 4:
-                alterar_quantidade();
+                alterar_quantidade(estoque,cont_estoque);
             break;
             case 5:
-                alterar_valor();
+                alterar_valor(estoque,cont_estoque);
             break;
             case 6:
-                excluir_estoque();
+                excluir_estoque(&estoque,&cont_estoque);
             break;
             case 7: //A partir deste ponto, os clientes que utilizarão o programa para listar os produtos que irão comprar
                 do{
                     op2 = menu_cliente();
 
-                    if(op2 != 0){
-                        lista_compras(op2);
+                    if(op2 != 1538){ //"Senha" para apenas o adiministrador ter acesso ao estoque
+                        lista_compras(op2,&caixa,&cont_caixa,&estoque,cont_estoque);
                     }
-                }while(op2 != 0);
+                }while(op2 != 1538);
             break;
             case 0:
                 printf("\nEncerrando programa...\n");
@@ -108,6 +113,9 @@ int main(){
         }
         limpa();
     }while(op1 != 0);
+
+    free(estoque);
+    free(caixa);
 
     return 0;
 }
@@ -145,6 +153,7 @@ int menu_adm(){
     return alt;
 }
 
+//Menu de interação com o usuário
 int menu_cliente(){
     int alt;
 
@@ -161,16 +170,23 @@ int menu_cliente(){
     return alt;
 }
 
-void lista_compras(int op2){
+//Execução do comendo escolhido pelo cliente
+void lista_compras(int op2,produto_caixa **caixa,int *cont_caixa,produto_estoque **estoque,int cont_estoque){
     switch(op2){
         case 1:
-            adicionar();
+            adicionar(caixa,cont_caixa,*estoque,cont_estoque);
         break;
         case 2:
-            listar();
+            listar(*caixa,*cont_caixa);
         break;
         case 3:
-            remover();
+            remover(caixa,cont_caixa,*estoque,cont_estoque);
+        break;
+        case 1538:
+            printf("\n\tCampo do adiministrador ativado.\n");
+            printf("\nPresse ENTER para continuar\n");
+
+            getchar();
         break;
         default:
             printf("\nOpção inválida.\n");
@@ -179,4 +195,63 @@ void lista_compras(int op2){
 
             getchar();
     }
+    limpa();
+}
+
+//cadastro de produto no estoque da loja
+void cadastro(produto_estoque **estoque,int *cont_estoque){
+    int ps = -1,aux;
+
+    printf("\n\t\t\tCADASTRO DE PRODUTOS\n");
+    printf("\n\tInforme o código do produto: ");
+
+    scanf("%d",&aux);
+
+    limpa_buffer();
+
+    if(*cont_estoque != 0){
+        ps = -1;
+        ps = localiza(*estoque,aux,*cont_estoque);
+    }
+
+    if(ps != -1){
+        printf("\nProduto já cadastrado.\n");
+        printf("\nPresse ENTER para continuar\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
+
+    aloca(estoque,*cont_estoque);
+
+    (*estoque)[*cont_estoque].cod = aux;
+
+    printf("\nInforme o nome do produto: ");
+
+    scanf(" %79[^\n]",(*estoque)[*cont_estoque].nome);
+
+    printf("\nInforme a marca do produto: ");
+
+    scanf(" %79[^\n]",(*estoque)[*cont_estoque].marca);
+
+    printf("\nInforme a quantidade de produtos por fardo: ");
+
+    scanf(" %d",&(*estoque)[*cont_estoque].qnt);
+
+    printf("\nInforme a quantidade de fardos: ");
+
+    scanf(" %d",&(*estoque)[*cont_estoque].fardos);
+
+    printf("\nInforme o preço unitário do produto:");
+
+    scanf(" %f",&(*estoque)[*cont_estoque].preco);
+
+    (*estoque)[*cont_estoque].num_total = (*estoque)[*cont_estoque].qnt * (*estoque)[*cont_estoque].fardos;
+
+    (*cont_estoque)++;
+
+    limpa_buffer();
+    limpa();
 }
