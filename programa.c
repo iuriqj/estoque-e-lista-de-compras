@@ -132,6 +132,18 @@ void limpa_buffer(){
 	while ((aux = getchar()) != '\n' && aux != EOF);
 }
 
+int localiza(produto_estoque *estoque,int aux,int cont_estoque){
+    int i;
+
+    for(i = 0;i < cont_estoque;i++){
+        if(*estoque[i].cod == aux){
+            return i;
+        }
+    }
+
+    return -1;
+}
+
 //Menu do administrador ira cadastrar produtos no estoque e colocar para os clientes listarem o que compraram
 int menu_adm(){
     int alt;
@@ -153,8 +165,25 @@ int menu_adm(){
     return alt;
 }
 
+void aloca(produto_estoque **estoque,int cont_estoque){
+    produto_estoque *aux;
+    *aux = realloc(*estoque, (size_t)cont_estoque * sizeof(produto_estoque));
+
+    if(aux == NULL){
+        printf("\n\tErro, tente novamente.\n");
+        printf("\nPresse ENTER para continuar\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
+
+    *estoque = aux;
+}
+
 //Menu de interação com o usuário
-int menu_cliente(){
+int menu_client e(){
     int alt;
 
     printf("\n\t\t\tCAIXA");
