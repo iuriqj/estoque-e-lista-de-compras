@@ -132,6 +132,7 @@ void limpa_buffer(){
 	while ((aux = getchar()) != '\n' && aux != EOF);
 }
 
+//localiza o por meio do código se o produto está ou não no estoque
 int localiza(produto_estoque *estoque,int aux,int cont_estoque){
     int i;
 
@@ -165,6 +166,7 @@ int menu_adm(){
     return alt;
 }
 
+//espande o estoque conforme a necessidade de cadastros
 void aloca(produto_estoque **estoque,int cont_estoque){
     produto_estoque *aux;
     *aux = realloc(*estoque, (size_t)cont_estoque * sizeof(produto_estoque));
@@ -238,12 +240,12 @@ void cadastro(produto_estoque **estoque,int *cont_estoque){
 
     limpa_buffer();
 
-    if(*cont_estoque != 0){
+    if(*cont_estoque != 0){ //verifica o cadastro no estoque
         ps = -1;
         ps = localiza(*estoque,aux,*cont_estoque);
     }
 
-    if(ps != -1){
+    if(ps != -1){ //saida caso o produto já tenha sido cadastrado
         printf("\nProduto já cadastrado.\n");
         printf("\nPresse ENTER para continuar\n");
 
@@ -282,5 +284,70 @@ void cadastro(produto_estoque **estoque,int *cont_estoque){
     (*cont_estoque)++;
 
     limpa_buffer();
+    limpa();
+}
+
+//através do código do produto, localiza um produto especifico no estoque
+void localizar_estoque(produto_estoque *estoque,int cont_estoque){
+    int aux, ps = -1;
+
+    if(cont_estoque == 0){ //Saida caso o estoque esteja vázio
+        printf("\n\tSem produtos cadastrados no sistema.\n");
+        printf("\nPresse ENTER para continuar\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
+
+    printf("\n\tInforme o código do produto: ");
+    scanf("%d",&aux);
+    limpa_buffer();
+
+    ps = localiza(estoque,aux,cont_estoque);
+
+    if(ps == -1){ //saida caso o código estela errado ou não pertença a um produto do estoque
+        printf("\n\tProduto não localizado no estoque.\n");
+        printf("\nPresse ENTER para continuar\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
+
+    printf("\n\tPRODUTO:"); //impressão do produto desejado
+    printf("\n\t%s da marca %s, sob o código de %d",estoque[ps].nome,estoque[ps].marca,estoque[ps].cod);
+    printf("\n\tNúmero de fardos: %d\n\tQuantidade por fardo: %d\n\tUnidades totais no estoque: %d\n\tPreço unitário: %.2f",estoque[ps].fardos,estoque[ps].qnt,estoque[ps].num_total,estoque[ps].preco);
+    printf("\nPresse ENTER para continuar\n");
+
+    getchar();
+    limpa();
+}
+
+//lista todos os produtos em estoque
+void listar_estoque(produto_estoque *estoque,int cont_estoque){
+    int i;
+
+    if(cont_estoque == 0){
+        printf("\n\tSem produtos cadastrados no sistema.\n");
+        printf("\nPresse ENTER para continuar\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
+
+    printf("\n\tLISTA DE PRODUTOS CADASTRADOS\n");
+
+    for(i = 0;i < cont_estoque;i++){
+        printf("\n\tNOME: %s MARCA: %S CÓDIGO: %i FARDOS: %i QUANTIDADE POR FARDO: %d QUANTIDADE TOTAL EM ESTOQUE: %i PREÇO POR UNIDADE: %.2f",estoque[i].nome,estoque[i].marca,estoque[i].cod,estoque[i].fardos,estoque[i].qnt,estoque[i].num_total,estoque[i].preco);
+    }
+
+    printf("\nPresse ENTER para continuar\n");
+
+    getchar();
     limpa();
 }
