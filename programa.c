@@ -33,7 +33,7 @@ void limpa();
 
 void limpa_buffer();
 
-void aloca(produto_estoque **estoque,int cont_estoque);
+int aloca(produto_estoque **estoque,int cont_estoque);
 
 int localiza(produto_estoque *estoque,int aux,int cont_estoque);
 
@@ -46,6 +46,8 @@ void localizar_estoque(produto_estoque *estoque,int cont_estoque);
 void listar_estoque(produto_estoque *estoque,int cont_estoque);
 
 void excluir_estoque(produto_estoque **estoque,int *cont_estoque);
+
+int menu_qnt();
 
 void alterar_quantidade(produto_estoque *estoque,int cont_estoque);
 
@@ -167,9 +169,9 @@ int menu_adm(){
 }
 
 //espande o estoque conforme a necessidade de cadastros
-void aloca(produto_estoque **estoque,int cont_estoque){
-    produto_estoque *aux;
-    *aux = realloc(*estoque, (size_t)cont_estoque * sizeof(produto_estoque));
+//Retorna 0 se falhar e 1 para validação no cadastro
+int aloca(produto_estoque **estoque,int cont_estoque){
+    produto_estoque *aux = realloc(*estoque, (size_t)(cont_estoque + 1) * sizeof(produto_estoque));
 
     if(aux == NULL){
         printf("\n\tErro, tente novamente.\n");
@@ -178,10 +180,12 @@ void aloca(produto_estoque **estoque,int cont_estoque){
         getchar();
         limpa();
 
-        return;
+        return 0;
     }
 
     *estoque = aux;
+
+    return 1;
 }
 
 //Menu de interação com o usuário
@@ -236,9 +240,17 @@ void cadastro(produto_estoque **estoque,int *cont_estoque){
     printf("\n\t\t\tCADASTRO DE PRODUTOS\n");
     printf("\n\tInforme o código do produto: ");
 
-    scanf("%d",&aux);
+    if(scanf("%d", &aux) != 1){
+        limpa_buffer();
 
-    limpa_buffer();
+        printf("\n\tCódigo inválido.\n");
+        printf("\nPressione ENTER para continuar...\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
 
     if(*cont_estoque != 0){ //verifica o cadastro no estoque
         ps = -1;
@@ -255,7 +267,15 @@ void cadastro(produto_estoque **estoque,int *cont_estoque){
         return;
     }
 
-    aloca(estoque,*cont_estoque);
+    if (!aloca(estoque, *cont_estoque)) {
+        printf("\n\tERRO, TENTE NOVAMENTE.\n");
+        printf("\nPresse ENTER para continuar\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
 
     (*estoque)[*cont_estoque].cod = aux;
 
@@ -267,17 +287,25 @@ void cadastro(produto_estoque **estoque,int *cont_estoque){
 
     scanf(" %79[^\n]",(*estoque)[*cont_estoque].marca);
 
-    printf("\nInforme a quantidade de produtos por fardo: ");
+    limp_buffer();
 
-    scanf(" %d",&(*estoque)[*cont_estoque].qnt);
+    do{
+        printf("\nInforme a quantidade de produtos por fardo: ");
 
-    printf("\nInforme a quantidade de fardos: ");
+        scanf(" %d",&(*estoque)[*cont_estoque].qnt);
+    }while((*estoque)[*cont_estoque].qnt <= 0);
 
-    scanf(" %d",&(*estoque)[*cont_estoque].fardos);
+    do{
+        printf("\nInforme a quantidade de fardos: ");
 
-    printf("\nInforme o preço unitário do produto:");
+        scanf(" %d",&(*estoque)[*cont_estoque].fardos);
+    }while((*estoque)[*cont_estoque].fardos <= 0);
 
-    scanf(" %f",&(*estoque)[*cont_estoque].preco);
+    do{
+        printf("\nInforme o preço unitário do produto:");
+
+        scanf(" %f",&(*estoque)[*cont_estoque].preco);
+    }while((*estoque)[*cont_estoque].preco <= 0.0);
 
     (*estoque)[*cont_estoque].num_total = (*estoque)[*cont_estoque].qnt * (*estoque)[*cont_estoque].fardos;
 
@@ -302,12 +330,22 @@ void localizar_estoque(produto_estoque *estoque,int cont_estoque){
     }
 
     printf("\n\tInforme o código do produto: ");
-    scanf("%d",&aux);
-    limpa_buffer();
+
+    if(scanf("%d", &aux) != 1){
+        limpa_buffer();
+
+        printf("\n\tCódigo inválido.\n");
+        printf("\nPressione ENTER para continuar...\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
 
     ps = localiza(estoque,aux,cont_estoque);
 
-    if(ps == -1){ //saida caso o código estela errado ou não pertença a um produto do estoque
+    if(ps == -1){ //saida caso o código esteja errado ou não pertença a um produto do estoque
         printf("\n\tProduto não localizado no estoque.\n");
         printf("\nPresse ENTER para continuar\n");
 
@@ -351,3 +389,227 @@ void listar_estoque(produto_estoque *estoque,int cont_estoque){
     getchar();
     limpa();
 }
+
+//menu para escolher qual quantidade vai ser alterada
+int menu_qnt(){
+    int alt;
+
+    printf("\n\tINFORME QUAL QUANTIDADE DESEJA ALTERAR\n");
+    printf("\n\t1 - NÚMEROS DE FARDOS");
+    printf("\n\t2 - NÚMERO DE PRODUTOS POR FARDO");
+
+    if(scanf("%d",&alt) != 1){
+        alt = -1;
+    }
+
+    limpa_buffer();
+    limpa();
+
+    return alt;
+}
+
+//altera as quantidades por fardos ou de fardos caso necessário
+void alterar_quantidade(produto_estoque *estoque,int cont_estoque){
+    int aux, op, ps =1;
+
+    if(cont_estoque == 0){ //Saida caso o estoque esteja vázio
+        printf("\n\tSem produtos cadastrados no sistema.\n");
+        printf("\nPresse ENTER para continuar\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
+
+    printf("\n\tInforme o código do produto: ");
+
+    if(scanf("%d", &aux) != 1){
+        limpa_buffer();
+
+        printf("\n\tCódigo inválido.\n");
+        printf("\nPressione ENTER para continuar...\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
+
+    ps = localiza(estoque,aux,cont_estoque);
+
+    if(ps == -1){ //saida caso o código esteja errado ou não pertença a um produto do estoque
+        printf("\n\tProduto não localizado no estoque.\n");
+        printf("\nPresse ENTER para continuar\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
+
+    op = menu_qnt();
+
+    switch(op){
+        case 1:
+            do{
+                limpa();
+                printf("\n\tInforme a nova quantidade de fardos: ");
+                if(scanf("%i", &estoque[ps].fardos) != 1){ //garante que valores não numericos sejam ignorados para evitar lixo de memória
+                    estoque[ps].fardos = 0;
+                }
+
+                limpa_buffer();
+            }while (estoque[ps].fardos <= 0);
+
+            estoque[ps].num_total = estoque[ps].qnt * estoque[ps].fardos;
+        break;
+        case 2:
+            do{
+                limpa();
+                printf("\n\tInforme a nova quantidade por fardo: ");
+                if(scanf("%i", &estoque[ps].qnt) != 1){
+                    estoque[ps].qnt = 0;
+                }
+
+                limpa_buffer();
+            }while (estoque[ps].qnt <= 0);
+
+            estoque[ps].num_total = estoque[ps].qnt * estoque[ps].fardos;
+        break;
+        default:
+            printf("\nAlternativa inválida.\n");
+
+            printf("\nPresse ENTER para continuar\n");
+
+            getchar();
+
+            return;
+    }
+
+    printf("\n\tQuantidade alterada.\n");
+    printf("\nPresse ENTER para continuar\n");
+
+    getchar();
+    limpa();
+}
+
+//altera o preço de um produto no estoque
+void alterar_valor(produto_estoque *estoque,int cont_estoque){
+    int aux, ps = -1;
+
+    if(cont_estoque == 0){ //Saida caso o estoque esteja vázio
+        printf("\n\tSem produtos cadastrados no sistema.\n");
+        printf("\nPresse ENTER para continuar\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
+
+    printf("\n\tInforme o código do produto: ");
+
+    if(scanf("%d", &aux) != 1){
+        limpa_buffer();
+
+        printf("\n\tCódigo inválido.\n");
+        printf("\nPressione ENTER para continuar...\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
+
+    ps = localiza(estoque,aux,cont_estoque);
+
+    if(ps == -1){ //saida caso o código esteja errado ou não pertença a um produto do estoque
+        printf("\n\tProduto não localizado no estoque.\n");
+        printf("\nPresse ENTER para continuar\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
+
+    do {
+        limpa();
+        printf("\n\tInforme o novo preço do produto: "); //modifica o preço do produto
+        if (scanf("%f", &estoque[ps].preco) != 1) {
+            estoque[ps].preco = 0.0;
+        }
+
+        limpa_buffer();
+    } while (estoque[ps].preco <= 0.0);
+
+    printf("\n\tPreço alterado.\n");
+    printf("\nPresse ENTER para continuar\n");
+
+    getchar();
+    limpa();
+}
+
+//exclui um produto do estoque
+void excluir_estoque(produto_estoque **estoque,int *cont_estoque){
+    int aux, ps = -1, i;
+
+    if(*cont_estoque == 0){ //Saida caso o estoque esteja vázio
+        printf("\n\tSem produtos cadastrados no sistema.\n");
+        printf("\nPresse ENTER para continuar\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
+
+    printf("\n\tInforme o código do produto: ");
+
+    if(scanf("%d", &aux) != 1){
+        limpa_buffer();
+
+        printf("\n\tCódigo inválido.\n");
+        printf("\nPressione ENTER para continuar...\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
+
+    ps = localiza(*estoque,aux,*cont_estoque);
+
+    if(ps == -1){ //saida caso o código esteja errado ou não pertença a um produto do estoque
+        printf("\n\tProduto não localizado no estoque.\n");
+        printf("\nPresse ENTER para continuar\n");
+
+        getchar();
+        limpa();
+
+        return;
+    }
+
+    for(i = ps;i < *cont_estoque - 1;i++){
+        (*estoque)[i] = (*estoque)[i+1]; //excluindo o produto desejado de forma organizada sem afetar os demais produtos
+    }
+
+    (*cont_estoque)--;
+
+    if (*cont_estoque == 0) { //libera a memória alocada
+        free(*estoque);
+        *estoque = NULL;
+    } else {
+        Produto *temp = realloc(*estoque, (*cont_estoque) * sizeof(Produto));
+        if (temp != NULL) {
+            *estoque = temp;
+        }
+    }
+
+    printf("\n\tCódigo inválido.\n");
+    printf("\nPressione ENTER para continuar...\n");
+
+    getchar();
+    limpa();
+ }
